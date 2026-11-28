@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+gloo-events = "0.3.1"
 gloo-net = "0.7.0"
 wasm-bindgen-futures = "0.4.80"
 web-sys = { version = "0.3.107", features = ["HtmlIFrameElement", "Document"] }
