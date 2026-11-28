@@ -1,5 +1,7 @@
+use gloo_events::EventListenerOptions;
 use gloo_net::http::Request;
 use wasm_bindgen_futures::spawn_local;
+use web_sys::{Element, wasm_bindgen::JsCast};
 use yew::prelude::*;
 
 enum HealthState {
@@ -61,6 +63,7 @@ fn app() -> Html {
     let article = use_state(|| ArticleState::Loading);
     let article_ref = use_node_ref();
     let article_title = use_state(String::new);
+    let click_listener = use_mut_ref(|| None::<gloo_events::EventListener>);
 
     {
         let health = health.clone();
@@ -104,6 +107,7 @@ fn app() -> Html {
     let on_article_load = {
         let article_ref = article_ref.clone();
         let article_title = article_title.clone();
+        let click_listener = click_listener.clone();
 
         Callback::from(move |_event: Event| {
             let iframe = article_ref.cast::<web_sys::HtmlIFrameElement>();
@@ -113,6 +117,26 @@ fn app() -> Html {
             let Some(content) = iframe.content_document() else {
                 return;
             };
+            let cloned_title = article_title.clone();
+            let listener = gloo_events::EventListener::new_with_options(
+                &content,
+                "click",
+                EventListenerOptions::enable_prevent_default(),
+                move |event| {
+                    let href = event
+                        .target()
+                        .and_then(|t| t.dyn_into::<Element>().ok())
+                        .and_then(|e| e.closest("a[href]").ok().flatten())
+                        .and_then(|e| e.get_attribute("href"));
+
+                    let Some(url) = href else {
+                        return;
+                    };
+                    event.prevent_default();
+                    cloned_title.set(url);
+                },
+            );
+            *click_listener.borrow_mut() = Some(listener);
             article_title.set(content.title());
         })
     };
