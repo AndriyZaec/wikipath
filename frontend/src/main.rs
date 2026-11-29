@@ -108,9 +108,12 @@ fn app() -> Html {
         let article_ref = article_ref.clone();
         let article_title = article_title.clone();
         let click_listener = click_listener.clone();
+        let article = article.clone();
 
         Callback::from(move |_event: Event| {
             let iframe = article_ref.cast::<web_sys::HtmlIFrameElement>();
+            let article = article.clone();
+
             let Some(iframe) = iframe else {
                 return;
             };
@@ -132,8 +135,24 @@ fn app() -> Html {
                     let Some(url) = href else {
                         return;
                     };
+
+                    if url.contains("#")
+                        || !url.contains("http://127.0.0.1:3000/article/")
+                    {
+                        return;
+                    }
+
+                    let Some(url) =
+                        url.strip_prefix("http://127.0.0.1:3000/article/")
+                    else {
+                        return;
+                    };
+
+                    let internal_url = format!("/api/article/{}", url);
+
+                    let article = article.clone();
                     event.prevent_default();
-                    cloned_title.set(url);
+                    cloned_title.set(internal_url);
                 },
             );
             *click_listener.borrow_mut() = Some(listener);
