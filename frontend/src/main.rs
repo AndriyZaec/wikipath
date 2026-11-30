@@ -120,7 +120,6 @@ fn app() -> Html {
             let Some(content) = iframe.content_document() else {
                 return;
             };
-            let cloned_title = article_title.clone();
             let listener = gloo_events::EventListener::new_with_options(
                 &content,
                 "click",
@@ -150,9 +149,16 @@ fn app() -> Html {
 
                     let internal_url = format!("/api/article/{}", url);
 
-                    let article = article.clone();
                     event.prevent_default();
-                    cloned_title.set(internal_url);
+
+                    let article = article.clone();
+                    article.set(ArticleState::Loading);
+                    spawn_local(async move {
+                        match request(&internal_url).await {
+                            Ok(html) => article.set(ArticleState::Ready(html)),
+                            Err(err) => article.set(ArticleState::Failed(err)),
+                        }
+                    });
                 },
             );
             *click_listener.borrow_mut() = Some(listener);
