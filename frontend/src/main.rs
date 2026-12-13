@@ -63,6 +63,7 @@ fn app() -> Html {
     let article = use_state(|| ArticleState::Loading);
     let article_ref = use_node_ref();
     let article_title = use_state(String::new);
+    let current_page = use_state(String::from("Earth"));
     let click_listener = use_mut_ref(|| None::<gloo_events::EventListener>);
 
     {
