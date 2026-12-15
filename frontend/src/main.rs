@@ -63,7 +63,7 @@ fn app() -> Html {
     let article = use_state(|| ArticleState::Loading);
     let article_ref = use_node_ref();
     let article_title = use_state(String::new);
-    let current_page = use_state(String::from("Earth"));
+    let current_page = use_state(|| String::from("Earth"));
     let click_listener = use_mut_ref(|| None::<gloo_events::EventListener>);
 
     {
@@ -194,6 +194,7 @@ fn app() -> Html {
             <h1>{"Wikipath"}</h1>
             <p>{ format!("Backend: {}", &*health) }</p>
             <p>{ "Find your way through Wikipedia" }</p>
+            <p>{ format!("Current_page: {}", &*current_page) }</p>
             { article_view }
             <button onclick={on_retry} disabled={is_loading}>{"Retry"}</button>
         </main>
