@@ -110,10 +110,12 @@ fn app() -> Html {
         let article_title = article_title.clone();
         let click_listener = click_listener.clone();
         let article = article.clone();
+        let current_page = current_page.clone();
 
         Callback::from(move |_event: Event| {
             let iframe = article_ref.cast::<web_sys::HtmlIFrameElement>();
             let article = article.clone();
+            let current_page = current_page.clone();
 
             let Some(iframe) = iframe else {
                 return;
@@ -126,6 +128,7 @@ fn app() -> Html {
                 "click",
                 EventListenerOptions::enable_prevent_default(),
                 move |event| {
+                    let current_page = current_page.clone();
                     let href = event
                         .target()
                         .and_then(|t| t.dyn_into::<Element>().ok())
@@ -149,14 +152,17 @@ fn app() -> Html {
                     };
 
                     let internal_url = format!("/api/article/{}", url);
-
+                    let next_page = String::from(url);
                     event.prevent_default();
 
                     let article = article.clone();
                     article.set(ArticleState::Loading);
                     spawn_local(async move {
                         match request(&internal_url).await {
-                            Ok(html) => article.set(ArticleState::Ready(html)),
+                            Ok(html) => {
+                                current_page.set(next_page);
+                                article.set(ArticleState::Ready(html))
+                            }
                             Err(err) => article.set(ArticleState::Failed(err)),
                         }
                     });
