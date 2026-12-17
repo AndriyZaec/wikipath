@@ -105,17 +105,37 @@ fn app() -> Html {
         })
     };
 
+    let on_navigate = {
+        let article = article.clone();
+        let current_page = current_page.clone();
+
+        Callback::from(move |page: String| {
+            let internal_url = format!("/api/article/{}", page);
+            let next_page = page;
+
+            let article = article.clone();
+            let current_page = current_page.clone();
+            article.set(ArticleState::Loading);
+            spawn_local(async move {
+                match request(&internal_url).await {
+                    Ok(html) => {
+                        current_page.set(next_page);
+                        article.set(ArticleState::Ready(html))
+                    }
+                    Err(err) => article.set(ArticleState::Failed(err)),
+                }
+            });
+        })
+    };
+
     let on_article_load = {
         let article_ref = article_ref.clone();
         let article_title = article_title.clone();
         let click_listener = click_listener.clone();
-        let article = article.clone();
-        let current_page = current_page.clone();
+        let on_navigate = on_navigate.clone();
 
         Callback::from(move |_event: Event| {
             let iframe = article_ref.cast::<web_sys::HtmlIFrameElement>();
-            let article = article.clone();
-            let current_page = current_page.clone();
 
             let Some(iframe) = iframe else {
                 return;
@@ -123,12 +143,12 @@ fn app() -> Html {
             let Some(content) = iframe.content_document() else {
                 return;
             };
+            let on_navigate = on_navigate.clone();
             let listener = gloo_events::EventListener::new_with_options(
                 &content,
                 "click",
                 EventListenerOptions::enable_prevent_default(),
                 move |event| {
-                    let current_page = current_page.clone();
                     let href = event
                         .target()
                         .and_then(|t| t.dyn_into::<Element>().ok())
@@ -151,21 +171,10 @@ fn app() -> Html {
                         return;
                     };
 
-                    let internal_url = format!("/api/article/{}", url);
                     let next_page = String::from(url);
                     event.prevent_default();
 
-                    let article = article.clone();
-                    article.set(ArticleState::Loading);
-                    spawn_local(async move {
-                        match request(&internal_url).await {
-                            Ok(html) => {
-                                current_page.set(next_page);
-                                article.set(ArticleState::Ready(html))
-                            }
-                            Err(err) => article.set(ArticleState::Failed(err)),
-                        }
-                    });
+                    on_navigate.emit(next_page);
                 },
             );
             *click_listener.borrow_mut() = Some(listener);
