@@ -159,9 +159,7 @@ fn app() -> Html {
                         return;
                     };
 
-                    if url.contains("#")
-                        || !url.contains("http://127.0.0.1:3000/article/")
-                    {
+                    if !url.contains("http://127.0.0.1:3000/article/") {
                         return;
                     }
 
@@ -170,6 +168,10 @@ fn app() -> Html {
                     else {
                         return;
                     };
+
+                    if let Some((_page, _fragment)) = url.split_once('#') {
+                        return;
+                    }
 
                     let next_page = String::from(url);
                     event.prevent_default();
