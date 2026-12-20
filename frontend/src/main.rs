@@ -131,6 +131,7 @@ fn app() -> Html {
     let on_article_load = {
         let article_ref = article_ref.clone();
         let article_title = article_title.clone();
+        let current_page = current_page.clone();
         let click_listener = click_listener.clone();
         let on_navigate = on_navigate.clone();
 
@@ -144,6 +145,8 @@ fn app() -> Html {
                 return;
             };
             let on_navigate = on_navigate.clone();
+            let loaded_page = (*current_page).clone();
+            let click_doc = content.clone();
             let listener = gloo_events::EventListener::new_with_options(
                 &content,
                 "click",
@@ -169,7 +172,16 @@ fn app() -> Html {
                         return;
                     };
 
-                    if let Some((_page, _fragment)) = url.split_once('#') {
+                    if let Some((page, fragment)) = url.split_once('#') {
+                        if page == loaded_page {
+                            event.prevent_default();
+                            let Some(element) =
+                                click_doc.get_element_by_id(fragment)
+                            else {
+                                return;
+                            };
+                            element.scroll_into_view();
+                        }
                         return;
                     }
 
