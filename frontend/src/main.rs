@@ -64,6 +64,7 @@ fn app() -> Html {
     let article_ref = use_node_ref();
     let article_title = use_state(String::new);
     let current_page = use_state(|| String::from("Earth"));
+    let pending_fragment = use_mut_ref(|| None::<String>);
     let click_listener = use_mut_ref(|| None::<gloo_events::EventListener>);
 
     {
@@ -134,6 +135,7 @@ fn app() -> Html {
         let current_page = current_page.clone();
         let click_listener = click_listener.clone();
         let on_navigate = on_navigate.clone();
+        let pending_fragment = pending_fragment.clone();
 
         Callback::from(move |_event: Event| {
             let iframe = article_ref.cast::<web_sys::HtmlIFrameElement>();
@@ -147,6 +149,7 @@ fn app() -> Html {
             let on_navigate = on_navigate.clone();
             let loaded_page = (*current_page).clone();
             let click_doc = content.clone();
+            let pending_fragment = pending_fragment.clone();
             let listener = gloo_events::EventListener::new_with_options(
                 &content,
                 "click",
@@ -181,7 +184,12 @@ fn app() -> Html {
                                 return;
                             };
                             element.scroll_into_view();
+                            return;
                         }
+                        event.prevent_default();
+                        *pending_fragment.borrow_mut() =
+                            Some(fragment.to_string());
+                        on_navigate.emit(page.to_string());
                         return;
                     }
 
